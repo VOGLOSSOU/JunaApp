@@ -34,7 +34,7 @@ class SubscriptionCardCompact extends ConsumerWidget {
     return Semantics(
       button: true,
       label:
-          '${sub.title}, ${sub.provider.name}, ${sub.duration.label}, ${formatPrice(sub.price)} pour toute la durée',
+          '${sub.title}, ${sub.provider.name}, ${sub.duration.label}, ${sub.serviceDaysLabel == null ? '' : '${sub.serviceDaysLabel}, '}${formatPrice(sub.price)} pour toute la durée',
       child: Container(
         decoration: BoxDecoration(
           color: AppColors.white,
@@ -100,18 +100,50 @@ class SubscriptionCardCompact extends ConsumerWidget {
                       right: 5,
                       child: FavoriteButton(subscription: sub),
                     ),
-                    if (!sub.isAvailable)
+                    if (sub.serviceDaysLabel != null || !sub.isAvailable)
                       Positioned(
-                          left: 10,
-                          right: 10,
-                          bottom: 8,
-                          child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 4),
-                              color: Colors.black54,
-                              child: const Text('Indisponible',
-                                  style: TextStyle(
-                                      fontSize: 11, color: Colors.white)))),
+                        left: 10,
+                        right: 10,
+                        bottom: 8,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (sub.serviceDaysLabel != null)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 5),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.96),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  sub.serviceDaysLabel!,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 10,
+                                    height: 1.2,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.primary,
+                                  ),
+                                ),
+                              ),
+                            if (!sub.isAvailable) ...[
+                              if (sub.serviceDaysLabel != null)
+                                const SizedBox(height: 4),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 4),
+                                color: Colors.black54,
+                                child: const Text('Indisponible',
+                                    style: TextStyle(
+                                        fontSize: 11, color: Colors.white)),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
                   ]),
                 ),
                 Expanded(

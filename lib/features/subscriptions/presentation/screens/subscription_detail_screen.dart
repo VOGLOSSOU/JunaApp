@@ -521,6 +521,16 @@ class _MainInfoSectionState extends State<_MainInfoSection> {
           onTap: () => _toggle(1),
         ),
         const SizedBox(height: 8),
+        if (sub.serviceDaysLabel != null) ...[
+          _DetailCard(
+            label: 'JOURS DE REPAS INCLUS',
+            value: sub.serviceDaysLabel!,
+            description: 'Nombre de jours de repas compris dans cette formule, pendant sa durée de validité. Plusieurs repas peuvent être inclus dans une même journée.',
+            expanded: _expandedIndex == 4,
+            onTap: () => _toggle(4),
+          ),
+          const SizedBox(height: 8),
+        ],
         if (sub.categories.isNotEmpty)
           _DetailCard(
             label: 'STYLE CULINAIRE',

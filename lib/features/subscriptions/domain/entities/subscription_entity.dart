@@ -7,6 +7,7 @@ class SubscriptionEntity {
   final String title;
   final String description;
   final String? instructions;
+  final int? serviceDaysCount;
   final String imageUrl;
   final List<String> images;
   final String currency;
@@ -27,11 +28,18 @@ class SubscriptionEntity {
   final int preparationHours;
   final List<SubscriptionEntity> providerSubscriptions;
 
+  String? get serviceDaysLabel {
+    final count = serviceDaysCount;
+    if (count == null || count < 1 || count > 30) return null;
+    return '$count jour${count > 1 ? 's' : ''} de repas inclus';
+  }
+
   const SubscriptionEntity({
     required this.id,
     required this.title,
     required this.description,
     this.instructions,
+    this.serviceDaysCount,
     required this.imageUrl,
     this.images = const [],
     this.currency = 'XOF',

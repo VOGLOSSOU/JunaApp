@@ -195,6 +195,8 @@ class JunaOfferDetailScreen extends ConsumerWidget {
               ),
             ),
 
+            const _PassPerks(),
+            const _HowItWorks(),
             Padding(
               padding: const EdgeInsets.all(AppSpacing.lg),
               child: Column(
@@ -378,4 +380,120 @@ class _MealPlaceholder extends StatelessWidget {
         color: AppColors.surfaceGrey,
         child: const Icon(Icons.restaurant_menu, color: AppColors.textLight),
       );
+}
+
+// ── Ce que le pass vous apporte ─────────────────────────────────────────────
+
+class _PassPerks extends StatelessWidget {
+  const _PassPerks();
+
+  static const _perks = [
+    (Icons.payments_outlined, 'Payé une seule fois', 'En Mobile Money. Chaque commande est ensuite déduite du pass.'),
+    (Icons.event_available_outlined, 'Aucun jour imposé', 'Vous mangez les jours que vous voulez, tant que le pass est valide.'),
+    (Icons.replay_rounded, 'Aucun plat perdu', 'Si un restaurant refuse votre commande, le plat revient sur votre pass.'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, 0),
+      child: Container(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        decoration: BoxDecoration(
+          color: AppColors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Column(
+          children: [
+            for (var i = 0; i < _perks.length; i++) ...[
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(color: AppColors.primarySurface, borderRadius: BorderRadius.circular(12)),
+                    child: Icon(_perks[i].$1, size: 20, color: AppColors.primary),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(_perks[i].$2, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+                        const SizedBox(height: 2),
+                        Text(_perks[i].$3, style: const TextStyle(fontSize: 12.5, height: 1.4, color: AppColors.textSecondary)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              if (i < _perks.length - 1) const SizedBox(height: AppSpacing.md),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ── Comment ça marche, repliable ────────────────────────────────────────────
+
+class _HowItWorks extends StatelessWidget {
+  const _HowItWorks();
+
+  static const _steps = [
+    'Vous achetez ce pass en une fois, en Mobile Money.',
+    'Vous voyez tous les plats inclus, avec leurs restaurants.',
+    'Quand vous avez faim, vous commandez un plat, en livraison ou en retrait selon le restaurant.',
+    'Vous montrez votre commande à la remise, puis vous confirmez la réception.',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, 0),
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppColors.primarySurface,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Theme(
+          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+          child: ExpansionTile(
+            shape: const Border(),
+            collapsedShape: const Border(),
+            tilePadding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            childrenPadding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.lg),
+            iconColor: AppColors.primary,
+            collapsedIconColor: AppColors.primary,
+            title: const Text('Comment ça marche ?', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.primary)),
+            children: [
+              for (var i = 0; i < _steps.length; i++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 24,
+                        height: 24,
+                        alignment: Alignment.center,
+                        decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle),
+                        child: Text('${i + 1}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.white)),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(_steps[i], style: const TextStyle(fontSize: 13, height: 1.45, color: AppColors.textPrimary)),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

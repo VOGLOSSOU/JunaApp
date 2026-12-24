@@ -649,7 +649,7 @@ class _CityConfirmSheet extends StatelessWidget {
           const Text('Votre ville', style: AppTypography.headlineMedium),
           const SizedBox(height: AppSpacing.xs),
           Text(
-            'Confirmez votre ville pour voir les abonnements disponibles près de vous.',
+            'Confirmez votre ville pour profiter d’une meilleure expérience.',
             style: AppTypography.bodySmall
                 .copyWith(color: AppColors.textSecondary),
           ),

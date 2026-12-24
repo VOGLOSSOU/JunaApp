@@ -11,6 +11,7 @@ import '../../domain/entities/juna_order_entity.dart';
 import '../../domain/entities/juna_purchase_entity.dart';
 import '../controllers/juna_orders_controller.dart';
 import '../controllers/juna_purchases_controller.dart';
+import '../widgets/juna_pass_card.dart';
 
 class JunaHubScreen extends ConsumerStatefulWidget {
   const JunaHubScreen({super.key});
@@ -104,23 +105,43 @@ class _PassesTab extends StatelessWidget {
     }
     if (state.items.isEmpty) {
       return ListView(
-        children: const [
-          _EmptyState(
-            icon: Icons.confirmation_number_outlined,
-            title: 'Vous n\'avez pas encore de pass Le Juna',
-            subtitle:
-                'Achetez un pass pour commander vos plats chez plusieurs restaurants, sans engagement de planning.',
-            ctaLabel: 'Découvrir Le Juna',
-            ctaRoute: '/juna',
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        children: [
+          const JunaDiscoverCard(),
+          const SizedBox(height: AppSpacing.lg),
+          Text(
+            'Vous n\'avez pas encore de pass. Choisissez-en un, payez une fois, et commandez vos plats quand vous voulez.',
+            style: AppTypography.bodySmall.copyWith(color: AppColors.textSecondary, height: 1.5),
+            textAlign: TextAlign.center,
           ),
         ],
       );
     }
-    return ListView.separated(
+    // Pass actifs en grand, puis les pass terminés en plus discret
+    final active = state.items.where((p) => p.canOrder).toList();
+    final ended = state.items.where((p) => !p.canOrder).toList();
+    return ListView(
       padding: const EdgeInsets.all(AppSpacing.lg),
-      itemCount: state.items.length,
-      separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.md),
-      itemBuilder: (_, i) => _PassCard(purchase: state.items[i]),
+      children: [
+        for (final p in active) ...[
+          JunaActivePassCard(purchase: p),
+          const SizedBox(height: AppSpacing.md),
+        ],
+        if (active.isEmpty) ...[
+          const JunaDiscoverCard(),
+          const SizedBox(height: AppSpacing.xl),
+        ],
+        if (ended.isNotEmpty) ...[
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.sm, bottom: AppSpacing.sm),
+            child: Text('Pass terminés', style: AppTypography.labelLarge.copyWith(color: AppColors.textSecondary)),
+          ),
+          for (final p in ended) ...[
+            _PassCard(purchase: p),
+            const SizedBox(height: AppSpacing.md),
+          ],
+        ],
+      ],
     );
   }
 }

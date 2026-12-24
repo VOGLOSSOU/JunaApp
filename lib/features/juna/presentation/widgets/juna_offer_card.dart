@@ -46,11 +46,8 @@ class JunaOfferCard extends StatelessWidget {
                   height: 100,
                   width: double.infinity,
                   child: Stack(fit: StackFit.expand, children: [
-                    Container(color: AppColors.primary),
-                    const Center(
-                      child: Icon(Icons.confirmation_number_outlined,
-                          color: Colors.white, size: 36),
-                    ),
+                    const _CardHeaderBackground(),
+                    Center(child: _MealCollage(offer: offer)),
                     if (offer.promoLabel != null)
                       Positioned(
                         left: 10,
@@ -229,6 +226,121 @@ class JunaOfferCard extends StatelessWidget {
               fontSize: 8,
               fontWeight: FontWeight.w700,
               color: AppColors.primary)),
+    );
+  }
+}
+
+// ── En-tête : fond vert du pass et photos des plats inclus ──────────────────
+
+class _CardHeaderBackground extends StatelessWidget {
+  const _CardHeaderBackground();
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Container(
+          decoration: const BoxDecoration(
+            gradient: RadialGradient(
+              center: Alignment(-1, -1),
+              radius: 1.8,
+              colors: [AppColors.primaryLight, AppColors.primary, AppColors.primaryDark],
+              stops: [0.0, 0.5, 1.0],
+            ),
+          ),
+        ),
+        Positioned(
+          right: -40,
+          top: -50,
+          child: Container(
+            width: 140,
+            height: 140,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: RadialGradient(colors: [
+                AppColors.accent.withValues(alpha: 0.45),
+                AppColors.accent.withValues(alpha: 0),
+              ]),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _MealCollage extends StatelessWidget {
+  final JunaOfferEntity offer;
+  const _MealCollage({required this.offer});
+
+  @override
+  Widget build(BuildContext context) {
+    final images = <String>[];
+    for (final item in offer.items) {
+      final url = item.meal.imageUrl;
+      if (url != null && url.isNotEmpty && !images.contains(url)) images.add(url);
+      if (images.length == 3) break;
+    }
+    if (images.isEmpty) {
+      return const Icon(Icons.confirmation_number_outlined, color: Colors.white, size: 36);
+    }
+
+    const size = 58.0;
+    const overlap = 20.0;
+    final extra = offer.items.length - images.length;
+    final count = images.length + (extra > 0 ? 1 : 0);
+
+    return SizedBox(
+      width: size + (count - 1) * (size - overlap),
+      height: size,
+      child: Stack(
+        children: [
+          for (var i = 0; i < images.length; i++)
+            Positioned(
+              left: i * (size - overlap),
+              child: Container(
+                width: size,
+                height: size,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white,
+                  border: Border.all(color: Colors.white, width: 2.5),
+                  boxShadow: [
+                    BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.25),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4)),
+                  ],
+                ),
+                child: ClipOval(
+                  child: CachedNetworkImage(
+                    imageUrl: images[i],
+                    fit: BoxFit.cover,
+                    errorWidget: (_, __, ___) => const ColoredBox(color: AppColors.primarySurface),
+                  ),
+                ),
+              ),
+            ),
+          if (extra > 0)
+            Positioned(
+              left: images.length * (size - overlap),
+              child: Container(
+                width: size,
+                height: size,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AppColors.accent,
+                  border: Border.all(color: Colors.white, width: 2.5),
+                ),
+                child: Text('+$extra',
+                    style: const TextStyle(
+                        fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white)),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

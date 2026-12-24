@@ -2,12 +2,13 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../app/router/app_router.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_typography.dart';
 import 'geo_modal.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -31,7 +32,8 @@ TextStyle _font({
   double? height,
   double? spacing,
 }) =>
-    GoogleFonts.plusJakartaSans(
+    TextStyle(
+      fontFamily: AppTypography.fontFamily,
       fontSize: size,
       fontWeight: weight,
       color: color,
@@ -93,10 +95,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
   int _typed = 0;
   Timer? _typeTimer;
 
-  // Écran 3 : le plat choisi change tout seul
-  int _choice = 0;
-  Timer? _choiceTimer;
-
   bool _reduceMotion = false;
   bool _started = false;
 
@@ -138,19 +136,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
     });
   }
 
-  void _syncChoiceTimer() {
-    _choiceTimer?.cancel();
-    if (_currentIndex == 2 && !_reduceMotion) {
-      _choiceTimer = Timer.periodic(const Duration(milliseconds: 1700), (_) {
-        if (mounted) setState(() => _choice = (_choice + 1) % 3);
-      });
-    }
-  }
-
   @override
   void dispose() {
     _typeTimer?.cancel();
-    _choiceTimer?.cancel();
     _pageController.dispose();
     _intro.dispose();
     _float.dispose();
@@ -159,7 +147,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
 
   void _onPageChanged(int index) {
     setState(() => _currentIndex = index);
-    _syncChoiceTimer();
   }
 
   Future<void> _next() async {
@@ -319,7 +306,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with TickerProvider
       case 1:
         return _PaymentVisual(float: _float, active: active);
       case 2:
-        return _ChoiceVisual(float: _float, choice: _choice);
+        return _ChoiceVisual(float: _float, active: active, reduceMotion: _reduceMotion);
       default:
         return _CalendarVisual(float: _float, active: active);
     }
@@ -974,20 +961,108 @@ class _PaymentVisual extends StatelessWidget {
 }
 
 // ── Écran 3 : le choix du plat ───────────────────────────────────────────────
+// Une liste qui défile lentement dans la carte « Votre Juna » : on sent qu'il y
+// a beaucoup de plats. Le « Choisi » saute d'un plat à l'autre, sans suivre
+// l'ordre de la liste : on prend celui qu'on veut, quand on veut.
 
-class _ChoiceVisual extends StatelessWidget {
+class _ChoiceVisual extends StatefulWidget {
   final Animation<double> float;
-  final int choice;
-  const _ChoiceVisual({required this.float, required this.choice});
+  final bool active;
+  final bool reduceMotion;
+  const _ChoiceVisual({required this.float, required this.active, required this.reduceMotion});
 
+  @override
+  State<_ChoiceVisual> createState() => _ChoiceVisualState();
+}
+
+class _ChoiceVisualState extends State<_ChoiceVisual> with SingleTickerProviderStateMixin {
   static const _dishes = [
-    (_plat2, 'Poulet braisé', 'Chez Awa'),
-    (_plat1, 'Pâte & sauce', 'Maquis du Carrefour'),
-    (_plat3, 'Sauce feuilles', 'La Table de Rose'),
+    ('assets/images/onboarding-plat-2.webp', 'Poulet braisé', 'Chez Awa'),
+    ('assets/images/onboarding-plat-1.webp', 'Pâte & sauce', 'Maquis du Carrefour'),
+    ('assets/images/onboarding-riz-au-gras.webp', 'Riz au gras', 'Saveurs du Quartier'),
+    ('assets/images/onboarding-plat-3.webp', 'Sauce feuilles', 'La Table de Rose'),
+    ('assets/images/onboarding-attieke-poulet.webp', 'Attiéké & poulet', 'Chez Awa'),
+    ('assets/images/onboarding-kedjenou.webp', 'Kedjenou', 'Maquis du Carrefour'),
   ];
+
+  static const double _rowHeight = 62;
+  static const double _gap = 8;
+  static const double _pitch = _rowHeight + _gap;
+  static const double _viewport = 222; // un peu plus de 3 plats visibles
+  static const double _speed = 18; // pixels par seconde : lent, on suit des yeux
+  static const double _loop = _pitch * 6;
+
+  // Où tombe le prochain choix dans la fenêtre (0 = haut, 1 = bas) :
+  // jamais dans l'ordre de la liste.
+  static const _picks = [0.52, 0.12, 0.86, 0.34, 0.70, 0.18];
+
+  late final Ticker _ticker;
+  Duration _last = Duration.zero;
+  double _offset = 0;
+  double _sinceChoice = 0;
+  int _pickIndex = 0;
+  int _selected = 1;
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker = createTicker(_onTick);
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(covariant _ChoiceVisual old) {
+    super.didUpdateWidget(old);
+    if (old.active != widget.active) _sync();
+  }
+
+  void _sync() {
+    final shouldRun = widget.active && !widget.reduceMotion;
+    if (shouldRun && !_ticker.isActive) {
+      _last = Duration.zero;
+      _ticker.start();
+    } else if (!shouldRun && _ticker.isActive) {
+      _ticker.stop();
+    }
+  }
+
+  void _onTick(Duration elapsed) {
+    final dt = (elapsed - _last).inMicroseconds / 1e6;
+    _last = elapsed;
+    if (dt <= 0 || dt > 0.25) return;
+    setState(() {
+      _offset = (_offset + _speed * dt) % _loop;
+      _sinceChoice += dt;
+      if (_sinceChoice >= 2.4) {
+        _sinceChoice = 0;
+        _choose();
+      }
+    });
+  }
+
+  void _choose() {
+    // Plat visible à la hauteur visée ; on évite de reprendre le même ou le suivant
+    for (var tries = 0; tries < _picks.length; tries++) {
+      final y = _offset + _picks[_pickIndex] * _viewport;
+      _pickIndex = (_pickIndex + 1) % _picks.length;
+      final candidate = (y ~/ _pitch) % _dishes.length;
+      final next = (_selected + 1) % _dishes.length;
+      if (candidate != _selected && candidate != next) {
+        _selected = candidate;
+        return;
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final float = widget.float;
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -995,13 +1070,13 @@ class _ChoiceVisual extends StatelessWidget {
         Positioned(
           left: 16,
           right: 16,
-          top: 56,
+          top: 50,
           child: _Floating(
             float: float,
             phase: 0.3,
-            amplitude: 4,
+            amplitude: 3,
             child: Container(
-              padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+              padding: const EdgeInsets.fromLTRB(16, 18, 12, 14),
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(26),
@@ -1011,33 +1086,46 @@ class _ChoiceVisual extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    padding: const EdgeInsets.only(left: 4, right: 4),
                     child: Row(
                       children: [
                         Text('Votre Juna', style: _font(size: 15, weight: FontWeight.w800, color: AppColors.textPrimary)),
                         const Spacer(),
-                        Text('30 plats inclus', style: _font(size: 11.5, weight: FontWeight.w700, color: AppColors.primary)),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(color: AppColors.primarySurface, borderRadius: BorderRadius.circular(99)),
+                          child: Text('30 plats inclus', style: _font(size: 11, weight: FontWeight.w800, color: AppColors.primary)),
+                        ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 3),
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: Text('Qu’est-ce qui vous ferait plaisir ?', style: _font(size: 11.5, color: AppColors.textSecondary)),
+                    padding: const EdgeInsets.only(left: 4),
+                    child: Text('Prenez celui que vous voulez, dans l’ordre que vous voulez.', style: _font(size: 11, color: AppColors.textSecondary)),
                   ),
-                  const SizedBox(height: 14),
-                  for (var i = 0; i < _dishes.length; i++) ...[
-                    _dishRow(_dishes[i], i == choice),
-                    if (i < _dishes.length - 1) const SizedBox(height: 8),
-                  ],
+                  const SizedBox(height: 12),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: _scrollingList()),
+                      const SizedBox(width: 6),
+                      _scrollbar(),
+                    ],
+                  ),
                 ],
               ),
             ),
           ),
         ),
         Positioned(
+          right: 0,
+          top: 8,
+          child: _Floating(float: float, phase: 0.1, child: _chip(Icons.delivery_dining_rounded, 'Livraison ou retrait')),
+        ),
+        Positioned(
           left: 0,
-          bottom: 8,
+          bottom: 6,
           child: _Floating(
             float: float,
             phase: 0.7,
@@ -1051,20 +1139,72 @@ class _ChoiceVisual extends StatelessWidget {
             ),
           ),
         ),
-        Positioned(
-          right: 0,
-          top: 8,
-          child: _Floating(float: float, phase: 0.1, child: _chip(Icons.delivery_dining_rounded, 'Livraison ou retrait')),
-        ),
       ],
+    );
+  }
+
+  Widget _scrollingList() {
+    // La liste est doublée pour boucler sans à-coup
+    final rows = <Widget>[
+      for (var i = 0; i < _dishes.length * 2; i++)
+        Padding(
+          padding: const EdgeInsets.only(bottom: _gap),
+          child: _dishRow(_dishes[i % _dishes.length], i % _dishes.length == _selected),
+        ),
+    ];
+    return SizedBox(
+      height: _viewport,
+      child: ShaderMask(
+        blendMode: BlendMode.dstIn,
+        shaderCallback: (rect) => const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Colors.transparent, Colors.black, Colors.black, Colors.transparent],
+          stops: [0.0, 0.1, 0.84, 1.0],
+        ).createShader(rect),
+        child: ClipRect(
+          child: OverflowBox(
+            alignment: Alignment.topCenter,
+            maxHeight: double.infinity,
+            child: Transform.translate(
+              offset: Offset(0, -_offset),
+              child: Column(mainAxisSize: MainAxisSize.min, children: rows),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _scrollbar() {
+    const track = _viewport - 20;
+    const thumb = 44.0;
+    final top = (_offset / _loop) * (track - thumb);
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Container(
+        width: 4,
+        height: track,
+        decoration: BoxDecoration(color: AppColors.surfaceGrey, borderRadius: BorderRadius.circular(4)),
+        alignment: Alignment.topCenter,
+        child: Padding(
+          padding: EdgeInsets.only(top: top),
+          child: Container(
+            width: 4,
+            height: thumb,
+            decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: 0.55), borderRadius: BorderRadius.circular(4)),
+          ),
+        ),
+      ),
     );
   }
 
   Widget _dishRow((String, String, String) dish, bool selected) {
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 350),
+      duration: const Duration(milliseconds: 380),
       curve: Curves.easeOut,
-      padding: const EdgeInsets.all(8),
+      height: _rowHeight,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
       decoration: BoxDecoration(
         color: selected ? AppColors.primarySurface : const Color(0xFFF8F8F6),
         borderRadius: BorderRadius.circular(16),
@@ -1072,15 +1212,21 @@ class _ChoiceVisual extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Container(
-            width: 46,
-            height: 46,
-            decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-            child: ClipOval(child: Image.asset(dish.$1, fit: BoxFit.cover)),
+          AnimatedScale(
+            scale: selected ? 1.08 : 1,
+            duration: const Duration(milliseconds: 380),
+            curve: Curves.easeOutBack,
+            child: Container(
+              width: 44,
+              height: 44,
+              decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+              child: ClipOval(child: Image.asset(dish.$1, fit: BoxFit.cover)),
+            ),
           ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(dish.$2, maxLines: 1, overflow: TextOverflow.ellipsis, style: _font(size: 13, weight: FontWeight.w700, color: AppColors.textPrimary)),
@@ -1089,7 +1235,8 @@ class _ChoiceVisual extends StatelessWidget {
             ),
           ),
           AnimatedSwitcher(
-            duration: const Duration(milliseconds: 250),
+            duration: const Duration(milliseconds: 260),
+            transitionBuilder: (child, anim) => ScaleTransition(scale: anim, child: FadeTransition(opacity: anim, child: child)),
             child: selected
                 ? Container(
                     key: const ValueKey('on'),

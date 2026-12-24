@@ -34,6 +34,7 @@ import '../../features/juna/presentation/screens/juna_checkout_screen.dart';
 import '../../features/juna/presentation/screens/juna_checkout_processing_screen.dart';
 import '../../features/juna/presentation/screens/juna_checkout_confirmation_screen.dart';
 import '../../features/juna/presentation/screens/juna_hub_screen.dart';
+import '../../features/juna/presentation/screens/my_juna_tab_screen.dart';
 import '../../features/juna/presentation/screens/juna_purchase_detail_screen.dart';
 import '../../features/juna/presentation/screens/juna_order_form_screen.dart';
 import '../../features/juna/presentation/screens/juna_order_detail_screen.dart';
@@ -50,6 +51,7 @@ class AppRoutes {
   static const forgotPassword = '/auth/forgot-password';
   static const home = '/home';
   static const explorer = '/explorer';
+  static const myJuna = '/mon-juna';
   static const subscriptionDetail = '/subscriptions/:id';
   static const orders = '/orders';
   static const orderDetail = '/orders/:id';
@@ -151,6 +153,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: AppRoutes.home,
             builder: (_, __) => const HomeScreen(),
+          ),
+          GoRoute(
+            path: AppRoutes.myJuna,
+            builder: (_, __) => const MyJunaTabScreen(),
           ),
           GoRoute(
             path: AppRoutes.explorer,

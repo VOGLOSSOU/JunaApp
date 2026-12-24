@@ -14,14 +14,13 @@ import '../../../subscriptions/domain/entities/provider_entity.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../auth/presentation/screens/geo_modal.dart';
 import '../../../juna/presentation/controllers/juna_offers_controller.dart';
-import '../../../juna/presentation/widgets/juna_offer_card.dart';
+import '../../../juna/presentation/controllers/juna_purchases_controller.dart';
 import '../../../notifications/presentation/controllers/notifications_controller.dart';
 import '../../../subscriptions/domain/entities/subscription_entity.dart';
-import '../../../subscriptions/presentation/controllers/subscriptions_controller.dart';
 import '../../../subscriptions/presentation/widgets/subscription_card.dart';
 import '../controllers/home_feed_controller.dart';
 import '../controllers/location_controller.dart';
-import '../widgets/filter_chips_row.dart';
+import '../widgets/home_juna_sections.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -38,6 +37,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(junaOffersControllerProvider.notifier).load();
+      if (ref.read(authControllerProvider).user != null) {
+        ref.read(junaPurchasesControllerProvider.notifier).load();
+      }
     });
   }
 
@@ -60,10 +62,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final authState = ref.watch(authControllerProvider);
     final location = ref.watch(locationControllerProvider);
     final unreadCount = ref.watch(unreadCountProvider);
-    final filterState = ref.watch(filterControllerProvider);
     final feedState = ref.watch(homeFeedProvider);
 
     final city = location.short.isEmpty ? 'votre ville' : location.short;
+
+    // Après connexion : charge les pass de l'utilisateur pour la carte « Mon Juna »
+    ref.listen(authControllerProvider, (prev, next) {
+      if (prev?.user == null && next.user != null) {
+        ref.read(junaPurchasesControllerProvider.notifier).load();
+      }
+    });
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -176,24 +184,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 ],
               ),
             ),
-            bottom: const PreferredSize(
-              preferredSize: Size.fromHeight(56),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Divider(height: 1),
-                  SizedBox(height: AppSpacing.sm),
-                  FilterChipsRow(),
-                  SizedBox(height: AppSpacing.sm),
-                ],
-              ),
-            ),
           ),
 
           // ── BODY ──────────────────────────────────────────────────────────
-          filterState.hasFilters
-              ? _FilteredBody(city: city)
-              : _FeedBody(
+          _FeedBody(
                   feedState: feedState,
                   location: location,
                   city: city,
@@ -235,183 +229,76 @@ class _FeedBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isLoading = feedState.isLoading && feedState.isEmpty;
-
-    // Skeleton global pendant le premier chargement
-    if (isLoading) {
-      return SliverPadding(
-        padding:
-            const EdgeInsets.only(top: AppSpacing.xl, bottom: AppSpacing.xxxl),
-        sliver: SliverList(
-          delegate: SliverChildListDelegate([
-            // skeleton du titre principal
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  JunaSkeleton.line(width: 260, height: 20),
-                  SizedBox(height: 6),
-                  JunaSkeleton.line(width: 180, height: 18),
-                ],
-              ),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            // skeleton sous-section 1
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-              child: JunaSkeleton.line(width: 200, height: 15),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            _buildRowSkeleton(),
-            const SizedBox(height: AppSpacing.xl),
-            // skeleton sous-section 2
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-              child: JunaSkeleton.line(width: 180, height: 15),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            _buildRowSkeleton(),
-            const SizedBox(height: AppSpacing.xxl),
-            // skeleton prestataires
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-              child: JunaSkeleton.line(width: 230, height: 20),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            SizedBox(
-              height: 100,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.only(left: AppSpacing.lg),
-                itemCount: 5,
-                separatorBuilder: (_, __) =>
-                    const SizedBox(width: AppSpacing.lg),
-                itemBuilder: (_, __) => const Column(
-                  children: [
-                    JunaSkeleton(width: 64, height: 64, borderRadius: 32),
-                    SizedBox(height: 6),
-                    JunaSkeleton.line(width: 60, height: 12),
-                  ],
-                ),
-              ),
-            ),
-          ]),
-        ),
-      );
-    }
-
-    // Erreur API → message d'erreur avec retry
-    if (feedState.error != null && feedState.isEmpty) {
-      return SliverFillRemaining(
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.xl),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.wifi_off_rounded,
-                    size: 64, color: AppColors.textLight),
-                const SizedBox(height: AppSpacing.lg),
-                Text(
-                  'Impossible de charger le contenu',
-                  style: AppTypography.titleMedium
-                      .copyWith(color: AppColors.textSecondary),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  'Vérifiez votre connexion et réessayez.',
-                  style: AppTypography.bodySmall
-                      .copyWith(color: AppColors.textLight),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: AppSpacing.xl),
-                FilledButton.icon(
-                  onPressed: onRetry,
-                  icon: const Icon(Icons.refresh_rounded, size: 18),
-                  label: const Text('Réessayer'),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
-    // Aucun contenu dans cette ville
     final noSubs = feedState.popular.isEmpty &&
         feedState.recent.isEmpty &&
         feedState.providers.isEmpty;
-    if (noSubs) {
-      return SliverFillRemaining(
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.xl),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  location.city.isEmpty
-                      ? Icons.location_off_rounded
-                      : Icons.restaurant_outlined,
-                  size: 64,
-                  color: AppColors.textLight,
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                Text(
-                  location.city.isEmpty
-                      ? 'Localisation non définie'
-                      : 'Aucun abonnement disponible',
-                  style: AppTypography.titleMedium
-                      .copyWith(color: AppColors.textPrimary),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  location.city.isEmpty
-                      ? 'Choisissez votre ville pour voir les abonnements disponibles près de vous.'
-                      : 'Les prestataires arrivent bientôt\ndans votre zone.',
-                  style: AppTypography.bodyMedium
-                      .copyWith(color: AppColors.textSecondary),
-                  textAlign: TextAlign.center,
-                ),
-                if (location.city.isEmpty) ...[
-                  const SizedBox(height: AppSpacing.xl),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton.icon(
-                      onPressed: onShowGeoModal,
-                      icon: const Icon(Icons.my_location_rounded),
-                      label: const Text('Choisir ma ville'),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
+
+    // Partie abonnements : toujours sous les sections Juna, jamais à leur place
+    final List<Widget> subscriptions;
+    if (isLoading) {
+      subscriptions = [
+        const SizedBox(height: AppSpacing.lg),
+        _buildRowSkeleton(),
+      ];
+    } else if (feedState.error != null && feedState.isEmpty) {
+      subscriptions = [
+        HomeInlineNotice(
+          icon: Icons.wifi_off_rounded,
+          title: 'Impossible de charger les abonnements',
+          text: 'Vérifiez votre connexion et réessayez.',
+          actionLabel: 'Réessayer',
+          onAction: onRetry,
         ),
-      );
+      ];
+    } else if (location.city.isEmpty) {
+      subscriptions = [
+        HomeInlineNotice(
+          icon: Icons.location_on_outlined,
+          title: 'Où êtes-vous ?',
+          text: 'Choisissez votre ville pour profiter d’une meilleure expérience.',
+          actionLabel: 'Choisir ma ville',
+          onAction: onShowGeoModal,
+        ),
+      ];
+    } else if (noSubs) {
+      subscriptions = [
+        const HomeInlineNotice(
+          icon: Icons.storefront_outlined,
+          title: 'Pas encore d’abonnement ici',
+          text: 'Les prestataires arrivent bientôt dans votre zone. En attendant, le Juna est là.',
+        ),
+      ];
+    } else {
+      subscriptions = [
+        if (feedState.popular.isNotEmpty || feedState.recent.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.lg),
+          _DiscoverSection(
+            popular: feedState.popular,
+            recent: feedState.recent,
+          ),
+        ],
+        if (feedState.providers.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.xxl),
+          _ProvidersSection(
+            providers: feedState.providers,
+            city: city,
+          ),
+        ],
+      ];
     }
 
-    // Section unifiée "Découvrir"
     return SliverPadding(
       padding:
-          const EdgeInsets.only(top: AppSpacing.xl, bottom: AppSpacing.xxxl),
+          const EdgeInsets.only(top: AppSpacing.lg, bottom: AppSpacing.xxxl),
       sliver: SliverList(
         delegate: SliverChildListDelegate([
-          if (feedState.popular.isNotEmpty || feedState.recent.isNotEmpty)
-            _DiscoverSection(
-              popular: feedState.popular,
-              recent: feedState.recent,
-            ),
-          const _JunaSection(),
-          if (feedState.providers.isNotEmpty) ...[
-            const SizedBox(height: AppSpacing.xxl),
-            _ProvidersSection(
-              providers: feedState.providers,
-              city: city,
-            ),
-          ],
+          // ── Le Juna d'abord ──
+          const HomeJunaSpotlight(),
+          const HomeJunaOffersRail(),
+          const HomeJunaDishesRail(),
+          // ── Puis les abonnements, au second plan ──
+          const HomeSubscriptionsHeader(),
+          ...subscriptions,
         ]),
       ),
     );
@@ -628,8 +515,8 @@ class _DiscoverSection extends StatelessWidget {
             children: [
               const Expanded(
                 child: Text(
-                  'À découvrir',
-                  style: AppTypography.headlineMedium,
+                  'Abonnements à découvrir',
+                  style: AppTypography.titleLarge,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -664,164 +551,6 @@ class _DiscoverSection extends StatelessWidget {
           _HorizontalCardRow(items: recent),
         ],
       ],
-    );
-  }
-}
-
-// ── Section "Le Juna" (derniers pass disponibles) ────────────────────────────
-// Masquée tant qu'aucun pass n'est publié : jamais de carrousel vide sur
-// l'accueil.
-
-class _JunaSection extends ConsumerWidget {
-  const _JunaSection();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(junaOffersControllerProvider);
-    if (!state.isLoading && state.items.isEmpty) return const SizedBox.shrink();
-
-    return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.xl),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                const Expanded(
-                  child: Text(
-                    'Le Juna : voici les derniers disponibles',
-                    style: AppTypography.headlineMedium,
-                    maxLines: 2,
-                  ),
-                ),
-                GestureDetector(
-                  onTap: () => context.push('/juna'),
-                  child: Text(
-                    'Voir tout →',
-                    style: AppTypography.labelSmall.copyWith(
-                      color: AppColors.primary,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          if (state.isLoading && state.items.isEmpty)
-            SizedBox(
-              height: 250,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                clipBehavior: Clip.none,
-                padding: const EdgeInsets.only(left: AppSpacing.lg),
-                itemCount: 3,
-                separatorBuilder: (_, __) => const SizedBox(width: AppSpacing.md),
-                itemBuilder: (_, __) =>
-                    const SizedBox(width: 150, child: JunaSubscriptionCardSkeleton()),
-              ),
-            )
-          else
-            SizedBox(
-              height: 250,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                clipBehavior: Clip.none,
-                padding: const EdgeInsets.only(left: AppSpacing.lg),
-                itemCount: state.items.length,
-                separatorBuilder: (_, __) => const SizedBox(width: AppSpacing.md),
-                itemBuilder: (_, i) => SizedBox(
-                  width: 170,
-                  child: JunaOfferCard(offer: state.items[i]),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-// ── Corps en mode filtré (filtre actif) ──────────────────────────────────────
-
-class _FilteredBody extends ConsumerWidget {
-  final String city;
-
-  const _FilteredBody({required this.city});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final subState = ref.watch(subscriptionsControllerProvider);
-    final results = ref.watch(filteredSubscriptionsProvider);
-    final isLoading = subState.isLoading && results.isEmpty;
-
-    if (isLoading) {
-      return SliverPadding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        sliver: SliverGrid(
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            crossAxisSpacing: AppSpacing.md,
-            mainAxisSpacing: AppSpacing.md,
-            mainAxisExtent: subscriptionCardHeight(context),
-          ),
-          delegate: SliverChildBuilderDelegate(
-            (_, __) => const JunaSubscriptionCardSkeleton(),
-            childCount: 6,
-          ),
-        ),
-      );
-    }
-
-    if (results.isEmpty) {
-      return SliverFillRemaining(
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.search_off_rounded,
-                  size: 64, color: AppColors.textLight),
-              const SizedBox(height: AppSpacing.lg),
-              Text(
-                'Aucun abonnement trouvé',
-                style: AppTypography.titleMedium
-                    .copyWith(color: AppColors.textSecondary),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              TextButton(
-                onPressed: () =>
-                    ref.read(filterControllerProvider.notifier).reset(),
-                child: Text(
-                  'Réinitialiser les filtres',
-                  style: AppTypography.labelLarge
-                      .copyWith(color: AppColors.primary),
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    return SliverPadding(
-      padding: const EdgeInsets.fromLTRB(
-          AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.xxxl),
-      sliver: SliverGrid(
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          crossAxisSpacing: AppSpacing.md,
-          mainAxisSpacing: AppSpacing.md,
-          mainAxisExtent: subscriptionCardHeight(context,
-              hasReviews: results.any((sub) => sub.reviewCount > 0)),
-        ),
-        delegate: SliverChildBuilderDelegate(
-          (_, i) => SubscriptionCardCompact(subscription: results[i]),
-          childCount: results.length,
-        ),
-      ),
     );
   }
 }

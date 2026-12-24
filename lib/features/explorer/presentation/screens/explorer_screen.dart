@@ -302,7 +302,7 @@ class _ExplorerScreenState extends ConsumerState<ExplorerScreen> {
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(
-              'Choisissez votre ville pour voir les abonnements disponibles près de vous.',
+              'Choisissez votre ville pour profiter d’une meilleure expérience.',
               style: AppTypography.bodyMedium
                   .copyWith(color: AppColors.textSecondary),
               textAlign: TextAlign.center,
@@ -389,7 +389,7 @@ class _ExplorerScreenState extends ConsumerState<ExplorerScreen> {
           const SizedBox(height: AppSpacing.sm),
           Text(
             city.isEmpty
-                ? 'Choisissez votre ville pour voir\nles abonnements disponibles.'
+                ? 'Choisissez votre ville pour profiter\nd’une meilleure expérience.'
                 : 'Essayez de modifier vos filtres.',
             style: AppTypography.bodySmall.copyWith(color: AppColors.textLight),
             textAlign: TextAlign.center,

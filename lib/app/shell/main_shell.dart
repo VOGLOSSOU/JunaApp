@@ -48,16 +48,16 @@ class _MainShellState extends ConsumerState<MainShell>
   }
 
   int _locationToIndex(String location) {
-    if (location.startsWith(AppRoutes.explorer)) return 1;
-    if (location.startsWith(AppRoutes.orders))   return 2;
-    if (location.startsWith(AppRoutes.profile))  return 3;
-    return 0; // home
+    if (location.startsWith(AppRoutes.myJuna))  return 1;
+    if (location.startsWith(AppRoutes.orders))  return 2;
+    if (location.startsWith(AppRoutes.profile)) return 3;
+    return 0; // accueil (et Explorer, ouvert depuis l'accueil)
   }
 
   void _onTap(int index) {
     switch (index) {
       case 0: context.go(AppRoutes.home);
-      case 1: context.go(AppRoutes.explorer);
+      case 1: context.go(AppRoutes.myJuna);
       case 2: context.go(AppRoutes.orders);
       case 3: context.go(AppRoutes.profile);
     }
@@ -89,9 +89,9 @@ class _MainShellState extends ConsumerState<MainShell>
             label: 'Accueil',
           ),
           const BottomNavigationBarItem(
-            icon: Icon(Icons.search_outlined),
-            activeIcon: Icon(Icons.search),
-            label: 'Explorer',
+            icon: Icon(Icons.confirmation_number_outlined),
+            activeIcon: Icon(Icons.confirmation_number),
+            label: 'Mon Juna',
           ),
           BottomNavigationBarItem(
             icon: Badge(

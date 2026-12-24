@@ -174,7 +174,7 @@ class _GeoModalState extends ConsumerState<GeoModal> {
           const Text('Votre localisation', style: AppTypography.headlineMedium),
           const SizedBox(height: AppSpacing.xs),
           Text(
-            'Choisissez votre pays et votre ville pour voir les abonnements disponibles près de vous.',
+            'Choisissez votre pays et votre ville pour profiter d’une meilleure expérience.',
             style: AppTypography.bodySmall.copyWith(
               color: AppColors.textSecondary,
             ),

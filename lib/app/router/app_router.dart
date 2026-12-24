@@ -28,6 +28,15 @@ import '../../features/notifications/presentation/screens/notifications_screen.d
 import '../../features/checkout/presentation/screens/checkout_screen.dart';
 import '../../features/checkout/presentation/screens/mobile_money_screen.dart';
 import '../../features/checkout/presentation/screens/payment_processing_screen.dart';
+import '../../features/juna/presentation/screens/juna_offers_screen.dart';
+import '../../features/juna/presentation/screens/juna_offer_detail_screen.dart';
+import '../../features/juna/presentation/screens/juna_checkout_screen.dart';
+import '../../features/juna/presentation/screens/juna_checkout_processing_screen.dart';
+import '../../features/juna/presentation/screens/juna_checkout_confirmation_screen.dart';
+import '../../features/juna/presentation/screens/juna_hub_screen.dart';
+import '../../features/juna/presentation/screens/juna_purchase_detail_screen.dart';
+import '../../features/juna/presentation/screens/juna_order_form_screen.dart';
+import '../../features/juna/presentation/screens/juna_order_detail_screen.dart';
 import '../shell/main_shell.dart';
 
 // Route names
@@ -60,6 +69,18 @@ class AppRoutes {
   static const checkoutMobileMoney = '/checkout/mobile-money';
   static const checkoutProcessing = '/checkout/processing';
   static const checkoutFailed = '/checkout/failed';
+
+  // ── Le Juna ───────────────────────────────────────────────────────────────
+  static const junaOffers = '/juna';
+  static const junaOfferDetail = '/juna/:id';
+  static const junaCheckout = '/juna/checkout/:offerId';
+  static const junaCheckoutProcessing = '/juna/checkout/processing';
+  static const junaCheckoutFailed = '/juna/checkout/failed';
+  static const junaCheckoutConfirmation = '/juna/checkout/confirmation/:purchaseId';
+  static const junaHub = '/profile/juna';
+  static const junaPurchaseDetail = '/profile/juna/:purchaseId';
+  static const junaOrderForm = '/profile/juna/:purchaseId/order/:mealId';
+  static const junaOrderDetail = '/profile/juna/orders/:id';
 }
 
 final appRouterProvider = Provider<GoRouter>((ref) {
@@ -250,6 +271,83 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           final extra = state.extra;
           if (extra is! PaymentFailedExtra) return const HomeScreen();
           return PaymentFailedScreen(extra: extra);
+        },
+      ),
+      // ── Le Juna ─────────────────────────────────────────────────────────
+      GoRoute(
+        path: AppRoutes.junaOffers,
+        builder: (_, __) => const JunaOffersScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.junaOfferDetail,
+        builder: (_, state) {
+          final id = state.pathParameters['id']!;
+          return JunaOfferDetailScreen(offerId: id);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.junaCheckout,
+        builder: (_, state) {
+          final offerId = state.pathParameters['offerId']!;
+          final extra = state.extra;
+          if (extra is JunaCheckoutRetryExtra) {
+            return JunaCheckoutScreen(
+              offerId: offerId,
+              retryClientRequestId: extra.clientRequestId,
+              retryPhoneNumber: extra.phoneNumber,
+              retryPaymentMethod: extra.paymentMethod,
+            );
+          }
+          return JunaCheckoutScreen(offerId: offerId);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.junaCheckoutProcessing,
+        builder: (_, state) {
+          final extra = state.extra;
+          if (extra is! JunaCheckoutProcessingExtra) return const HomeScreen();
+          return JunaCheckoutProcessingScreen(extra: extra);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.junaCheckoutFailed,
+        builder: (_, state) {
+          final extra = state.extra;
+          if (extra is! JunaCheckoutFailedExtra) return const HomeScreen();
+          return JunaCheckoutFailedScreen(extra: extra);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.junaCheckoutConfirmation,
+        builder: (_, state) {
+          final id = state.pathParameters['purchaseId']!;
+          return JunaCheckoutConfirmationScreen(purchaseId: id);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.junaHub,
+        builder: (_, __) => const JunaHubScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.junaPurchaseDetail,
+        builder: (_, state) {
+          final id = state.pathParameters['purchaseId']!;
+          return JunaPurchaseDetailScreen(purchaseId: id);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.junaOrderForm,
+        builder: (_, state) {
+          final purchaseId = state.pathParameters['purchaseId']!;
+          final mealId = state.pathParameters['mealId']!;
+          return JunaOrderFormScreen(purchaseId: purchaseId, mealId: mealId);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.junaOrderDetail,
+        builder: (_, state) {
+          final id = state.pathParameters['id']!;
+          return JunaOrderDetailScreen(orderId: id);
         },
       ),
     ],

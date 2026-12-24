@@ -513,6 +513,12 @@ class _StatusChip extends StatelessWidget {
           AppColors.primarySurface,
           AppColors.primary
         ),
+      // N'apparaît jamais pour une commande d'abonnement (propre à Le Juna).
+      OrderStatus.accepted => (
+          'Acceptée',
+          AppColors.primarySurface,
+          AppColors.primary
+        ),
       OrderStatus.completed => (
           'Terminée',
           const Color(0xFFEDE9FE),

@@ -173,6 +173,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen>
                       disabled: user == null,
                     ),
                     _MenuItem(
+                      icon: Icons.confirmation_number_outlined,
+                      label: 'Mon Juna',
+                      onTap: () => context.push(AppRoutes.junaHub),
+                    ),
+                    _MenuItem(
                       icon: Icons.favorite_border_rounded,
                       label: 'Mes favoris',
                       onTap: () => context.push(AppRoutes.favorites),

@@ -40,10 +40,13 @@ enum DeliveryMethod { delivery, pickup }
 
 enum PaymentMethod { wave, mtnMoney, moovMoney, orangeMoney, card }
 
+// ACCEPTED n'existe que pour les commandes Le Juna (acceptation explicite par
+// le restaurant), jamais pour les commandes d'abonnement.
 enum OrderStatus {
   pending,
   confirmed,
   active,
+  accepted,
   completed,
   cancelled,
 }
@@ -277,6 +280,7 @@ extension OrderStatusLabel on OrderStatus {
       case OrderStatus.pending:   return 'En attente';
       case OrderStatus.confirmed: return 'Confirmée';
       case OrderStatus.active:    return 'Actif';
+      case OrderStatus.accepted: return 'Acceptée';
       case OrderStatus.completed: return 'Terminée';
       case OrderStatus.cancelled: return 'Annulée';
     }

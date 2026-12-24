@@ -70,6 +70,21 @@ class ApiEndpoints {
   static const String initiatePayment = '/payments/initiate';
   static String paymentStatus(String id) => '/payments/$id/status';
 
+  // ── Le Juna ───────────────────────────────────────────────────────────────
+  static const String junaOffers = '/juna/offers';
+  static String junaOfferById(String id) => '/juna/offers/$id';
+  static String junaOfferPurchase(String offerId) =>
+      '/juna/offers/$offerId/purchase';
+  static String junaCheckoutStatus(String checkoutId) =>
+      '/juna/checkouts/$checkoutId/status';
+  static const String myJunaPurchases = '/juna/purchases/me';
+  static String junaPurchaseById(String id) => '/juna/purchases/$id';
+  static const String junaOrders = '/juna/orders';
+  static const String myJunaOrders = '/juna/orders/me';
+  static String junaOrderById(String id) => '/juna/orders/$id';
+  static String confirmJunaOrderReceived(String id) =>
+      '/juna/orders/$id/confirm-received';
+
   // ── Upload ────────────────────────────────────────────────────────────────
   // POST /upload/:folder  — champ multipart = "image"
   static const String uploadAvatars = '/upload/avatars';

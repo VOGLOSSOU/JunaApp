@@ -149,6 +149,53 @@ class AppException implements Exception {
           message: apiMessage ?? 'Cette commande ne peut plus être annulée.',
           code: code, statusCode: status,
         );
+      case 'JUNA_MEAL_UNAVAILABLE':
+        return AppException(
+          message: apiMessage ?? 'Ce plat n\'est plus disponible.',
+          code: code, statusCode: status,
+        );
+      case 'JUNA_MEAL_NOT_INCLUDED':
+        return AppException(
+          message: apiMessage ?? 'Ce plat ne fait pas partie des droits achetés sur ce pass.',
+          code: code, statusCode: status,
+        );
+      case 'JUNA_INSUFFICIENT_CREDITS':
+        return AppException(
+          message: apiMessage ?? 'Crédits insuffisants sur ce pass.',
+          code: code, statusCode: status,
+        );
+      case 'JUNA_PURCHASE_EXPIRED':
+        return AppException(
+          message: apiMessage ?? 'Ce pass Juna a expiré.',
+          code: code, statusCode: status,
+        );
+      case 'JUNA_DELIVERY_METHOD_UNAVAILABLE':
+        return AppException(
+          message: apiMessage ?? 'Ce mode de réception n\'est pas proposé par ce restaurant.',
+          code: code, statusCode: status,
+        );
+      case 'JUNA_PURCHASE_NOT_FOUND':
+      case 'JUNA_OFFER_NOT_FOUND':
+        return AppException(
+          message: apiMessage ?? 'Introuvable.',
+          code: code, statusCode: status,
+        );
+      case 'JUNA_ORDER_NOT_ACCEPTED':
+        return AppException(
+          message: apiMessage ?? 'Cette commande doit d\'abord être acceptée par le restaurant.',
+          code: code, statusCode: status,
+        );
+      case 'JUNA_ORDER_CLAIM_BLOCKING':
+        return AppException(
+          message: apiMessage ?? 'Une réclamation est ouverte sur cette commande : contactez le support.',
+          code: code, statusCode: status,
+        );
+      case 'ORDER_CANNOT_BE_ACCEPTED':
+      case 'ORDER_CANNOT_BE_REFUSED':
+        return AppException(
+          message: apiMessage ?? 'Cette commande ne peut plus être modifiée.',
+          code: code, statusCode: status,
+        );
       default:
         return AppException(
           message: apiMessage ?? 'Une erreur inattendue s\'est produite.',

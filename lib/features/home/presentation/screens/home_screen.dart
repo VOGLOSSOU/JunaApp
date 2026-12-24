@@ -13,6 +13,8 @@ import '../../../../core/widgets/juna_skeleton.dart';
 import '../../../subscriptions/domain/entities/provider_entity.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../../../auth/presentation/screens/geo_modal.dart';
+import '../../../juna/presentation/controllers/juna_offers_controller.dart';
+import '../../../juna/presentation/widgets/juna_offer_card.dart';
 import '../../../notifications/presentation/controllers/notifications_controller.dart';
 import '../../../subscriptions/domain/entities/subscription_entity.dart';
 import '../../../subscriptions/presentation/controllers/subscriptions_controller.dart';
@@ -34,6 +36,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(junaOffersControllerProvider.notifier).load();
+    });
   }
 
   @override
@@ -399,6 +404,7 @@ class _FeedBody extends StatelessWidget {
               popular: feedState.popular,
               recent: feedState.recent,
             ),
+          const _JunaSection(),
           if (feedState.providers.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.xxl),
             _ProvidersSection(
@@ -658,6 +664,83 @@ class _DiscoverSection extends StatelessWidget {
           _HorizontalCardRow(items: recent),
         ],
       ],
+    );
+  }
+}
+
+// ── Section "Le Juna" (derniers pass disponibles) ────────────────────────────
+// Masquée tant qu'aucun pass n'est publié : jamais de carrousel vide sur
+// l'accueil.
+
+class _JunaSection extends ConsumerWidget {
+  const _JunaSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(junaOffersControllerProvider);
+    if (!state.isLoading && state.items.isEmpty) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.xl),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Le Juna : voici les derniers disponibles',
+                    style: AppTypography.headlineMedium,
+                    maxLines: 2,
+                  ),
+                ),
+                GestureDetector(
+                  onTap: () => context.push('/juna'),
+                  child: Text(
+                    'Voir tout →',
+                    style: AppTypography.labelSmall.copyWith(
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          if (state.isLoading && state.items.isEmpty)
+            SizedBox(
+              height: 250,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                clipBehavior: Clip.none,
+                padding: const EdgeInsets.only(left: AppSpacing.lg),
+                itemCount: 3,
+                separatorBuilder: (_, __) => const SizedBox(width: AppSpacing.md),
+                itemBuilder: (_, __) =>
+                    const SizedBox(width: 150, child: JunaSubscriptionCardSkeleton()),
+              ),
+            )
+          else
+            SizedBox(
+              height: 250,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                clipBehavior: Clip.none,
+                padding: const EdgeInsets.only(left: AppSpacing.lg),
+                itemCount: state.items.length,
+                separatorBuilder: (_, __) => const SizedBox(width: AppSpacing.md),
+                itemBuilder: (_, i) => SizedBox(
+                  width: 170,
+                  child: JunaOfferCard(offer: state.items[i]),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

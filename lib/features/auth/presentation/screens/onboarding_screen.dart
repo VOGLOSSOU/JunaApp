@@ -957,30 +957,20 @@ class _PaymentVisual extends StatelessWidget {
             ),
           ),
         ),
-        // Opérateurs
-        Positioned(left: 0, bottom: 34, child: _Floating(float: float, phase: 0.1, child: _operator('MTN MoMo', const Color(0xFFFFCB05)))),
-        Positioned(left: 120, bottom: 6, child: _Floating(float: float, phase: 0.45, child: _operator('Moov Money', const Color(0xFF0B6FD1)))),
-        Positioned(right: 4, bottom: 40, child: _Floating(float: float, phase: 0.75, child: _operator('Celtiis', AppColors.accent))),
+        // Rassurance, sans nom d'opérateur : valable dans tous les pays
+        Positioned(
+          left: 0,
+          bottom: 8,
+          child: _Floating(
+            float: float,
+            phase: 0.15,
+            amplitude: 5,
+            child: const _Toast(icon: Icons.lock_outline_rounded, title: 'Paiement sécurisé', subtitle: 'Par Mobile Money, en une fois'),
+          ),
+        ),
       ],
     );
   }
-
-  Widget _operator(String name, Color dot) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(99),
-          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.22), blurRadius: 14, offset: const Offset(0, 6))],
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(width: 10, height: 10, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
-            const SizedBox(width: 7),
-            Text(name, style: _font(size: 11.5, weight: FontWeight.w700, color: AppColors.textPrimary)),
-          ],
-        ),
-      );
 }
 
 // ── Écran 3 : le choix du plat ───────────────────────────────────────────────

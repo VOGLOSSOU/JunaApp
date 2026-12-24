@@ -84,6 +84,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             backgroundColor: AppColors.white,
             elevation: 0,
             scrolledUnderElevation: 1,
+            shape: const Border(bottom: BorderSide(color: AppColors.divider)),
             titleSpacing: 0,
             title: Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
@@ -289,7 +290,7 @@ class _FeedBody extends StatelessWidget {
 
     return SliverPadding(
       padding:
-          const EdgeInsets.only(top: AppSpacing.lg, bottom: AppSpacing.xxxl),
+          const EdgeInsets.only(top: AppSpacing.xl, bottom: AppSpacing.xxxl),
       sliver: SliverList(
         delegate: SliverChildListDelegate([
           // ── Le Juna d'abord ──
@@ -480,13 +481,26 @@ class _ProviderCard extends StatelessWidget {
 
 class _SubSectionHeader extends StatelessWidget {
   final String label;
-  const _SubSectionHeader({required this.label});
+  final String route;
+  const _SubSectionHeader({required this.label, required this.route});
 
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-      child: Text(label, style: AppTypography.labelLarge),
+      child: Row(
+        children: [
+          Expanded(child: Text(label, style: AppTypography.labelLarge)),
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => context.push(route),
+            child: const Padding(
+              padding: EdgeInsets.symmetric(vertical: 4),
+              child: Text('Voir tout →', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.primary)),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -507,38 +521,10 @@ class _DiscoverSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // ── Titre principal + lien unique ────────────────────────────────
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              const Expanded(
-                child: Text(
-                  'Abonnements à découvrir',
-                  style: AppTypography.titleLarge,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              GestureDetector(
-                onTap: () => context.push(AppRoutes.explorer),
-                child: Text(
-                  'Voir tout →',
-                  style: AppTypography.labelSmall.copyWith(
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-
         // ── Sous-section : populaires ────────────────────────────────────
         if (popular.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.lg),
-          const _SubSectionHeader(label: 'Les plus populaires'),
+          const _SubSectionHeader(label: 'Les plus populaires', route: AppRoutes.explorer),
           const SizedBox(height: AppSpacing.md),
           _HorizontalCardRow(items: popular),
         ],
@@ -546,7 +532,7 @@ class _DiscoverSection extends StatelessWidget {
         // ── Sous-section : récents ───────────────────────────────────────
         if (recent.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.xl),
-          const _SubSectionHeader(label: 'Les plus récents'),
+          const _SubSectionHeader(label: 'Les plus récents', route: '${AppRoutes.explorer}?sort=recent'),
           const SizedBox(height: AppSpacing.md),
           _HorizontalCardRow(items: recent),
         ],

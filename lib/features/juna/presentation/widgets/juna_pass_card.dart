@@ -30,8 +30,9 @@ BoxDecoration _greenCard({double radius = 24}) => BoxDecoration(
         colors: [AppColors.primaryLight, AppColors.primary, AppColors.primaryDark],
         stops: [0.0, 0.45, 1.0],
       ),
+      // Ombre courte et douce : la carte est posée sur la page, elle ne flotte pas
       boxShadow: [
-        BoxShadow(color: AppColors.primaryDark.withValues(alpha: 0.28), blurRadius: 24, offset: const Offset(0, 12)),
+        BoxShadow(color: AppColors.primaryDark.withValues(alpha: 0.14), blurRadius: 12, offset: const Offset(0, 4)),
       ],
     );
 

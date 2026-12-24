@@ -160,7 +160,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: AppRoutes.explorer,
-            builder: (_, __) => const ExplorerScreen(),
+            // ?sort=recent : ouvre Explorer trié par les plus récents
+            builder: (_, state) => ExplorerScreen(
+              initialSort: state.uri.queryParameters['sort'] == 'recent' ? SortOption.newest : null,
+            ),
           ),
           GoRoute(
             path: AppRoutes.orders,

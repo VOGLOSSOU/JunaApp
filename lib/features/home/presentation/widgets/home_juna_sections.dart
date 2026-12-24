@@ -239,11 +239,52 @@ class HomeSubscriptionsHeader extends StatelessWidget {
           child: Divider(height: 1),
         ),
         const SizedBox(height: AppSpacing.xl),
-        HomeSectionTitle(
-          title: 'Vous préférez un seul prestataire ?',
-          subtitle: 'Abonnements repas et formules sur mesure, chez les prestataires de votre ville.',
-          action: 'Explorer',
-          onAction: () => context.push('/explorer'),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text('ABONNEMENTS', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.primary, letterSpacing: 1.6)),
+                  ),
+                  // Bouton vers la page Explorer : il a l'air cliquable
+                  Material(
+                    color: AppColors.primarySurface,
+                    borderRadius: BorderRadius.circular(99),
+                    child: InkWell(
+                      onTap: () => context.push('/explorer'),
+                      borderRadius: BorderRadius.circular(99),
+                      child: const Padding(
+                        padding: EdgeInsets.fromLTRB(12, 6, 8, 6),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text('Explorer', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.primary)),
+                            SizedBox(width: 4),
+                            Icon(Icons.chevron_right_rounded, size: 18, color: AppColors.primary),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Toujours chez le même resto ?',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: AppColors.textPrimary, letterSpacing: -0.3),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Abonnez-vous à ses repas, ou proposez votre propre formule.',
+                style: TextStyle(fontSize: 13, height: 1.35, color: AppColors.textSecondary),
+              ),
+            ],
+          ),
         ),
       ],
     );

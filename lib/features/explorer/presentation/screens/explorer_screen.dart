@@ -55,11 +55,13 @@ extension SortOptionX on SortOption {
 class ExplorerScreen extends ConsumerStatefulWidget {
   final String? preselectedCategory;
   final String? preselectedDuration;
+  final SortOption? initialSort;
 
   const ExplorerScreen({
     super.key,
     this.preselectedCategory,
     this.preselectedDuration,
+    this.initialSort,
   });
 
   @override
@@ -75,8 +77,11 @@ class _ExplorerScreenState extends ConsumerState<ExplorerScreen> {
   @override
   void initState() {
     super.initState();
+    _sort = widget.initialSort ?? SortOption.popular;
     _scrollCtrl.addListener(_onScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      // La liste suit toujours le tri affiché (ex. « Plus récents » depuis l'accueil)
+      ref.read(subscriptionsControllerProvider.notifier).setSort(_sort.apiValue);
       if (widget.preselectedCategory != null ||
           widget.preselectedDuration != null) {
         ref.read(filterControllerProvider.notifier).applyFromParams(
